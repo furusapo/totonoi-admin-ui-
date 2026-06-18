@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>店舗側予約管理画面</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+  background:#f5f2ec;
+  color:#2f2a24;
+  font-size:12px;
+}
+header{
+  background:#2f2a24;
+  color:#fff;
+  padding:10px 14px;
+}
+header h1{
+  margin:0;
+  font-size:17px;
+}
+header p{
+  margin:3px 0 0;
+  font-size:11px;
+  opacity:.8;
+}
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+  padding:8px 10px;
+  background:#fffaf2;
+  border-bottom:1px solid #e5d9c8;
+}
+.toolbar label{
+  font-size:11px;
+  font-weight:bold;
+}
+.toolbar input,
+.toolbar select,
+.toolbar button{
+  border:1px solid #d8c9b6;
+  border-radius:8px;
+  padding:6px 8px;
+  font-size:11px;
+  background:#fff;
+}
+.toolbar button{
+  background:#2f2a24;
+  color:#fff;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+}
+.toolbar button.secondary{
+  background:#7a6755;
+}
+.summary{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  padding:8px 10px;
+}
+.summary-card{
+  background:#fff;
+  border:1px solid #eadfce;
+  border-radius:12px;
+  padding:8px 10px;
+  box-shadow:0 3px 10px rgba(72,55,33,.08);
+}
+.summary-card .label{
+  font-size:10px;
+  color:#7b6d5f;
+}
+.summary-card .value{
+  font-size:17px;
+  font-weight:bold;
+  margin-top:3px;
+}
+.note-box,.memo{
+  margin:0 10px 8px;
+  background:#fffaf2;
+  border:1px solid #eadfce;
+  border-radius:12px;
+  padding:8px 10px;
+  font-size:10.5px;
+  line-height:1.5;
+}
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  padding:0 10px 8px;
+  font-size:10.5px;
+}
+.legend span{
+  background:#fff;
+  border:1px solid #eadfce;
+  border-radius:999px;
+  padding:4px 7px;
+}
+.dot{
+  display:inline-block;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  margin-right:4px;
+}
+.dot.sauna{background:#d7782f}
+.dot.combo{background:#4b9b55}
+.dot.meeting{background:#6f63b6}
+.dot.cleaning{background:#b7a28a}
+.dot.cancel{background:#999}
+
+.board-wrap{
+  height:calc(100vh - 230px);
+  overflow:auto;
+  padding:0 10px 16px;
+}
+.board{
+  display:grid;
+  grid-template-columns:72px repeat(6,150px);
+  min-width:972px;
+  background:#fff;
+  border:1px solid #ded1bf;
+  border-radius:10px;
+  overflow:visible;
+}
+.cell{
+  min-height:32px;
+  padding:2px;
+  border-right:1px solid #e9decf;
+  border-bottom:1px solid #e9decf;
+}
+.time-head,.room-head{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:#4b4035;
+  color:#fff;
+  min-height:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  font-size:11px;
+}
+.time-head{
+  left:0;
+  z-index:80;
+}
+.time-label{
+  position:sticky;
+  left:0;
+  z-index:30;
+  background:#fbf7ef;
+  color:#6a5a4a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  font-size:11px;
+}
+.slot.empty:hover{
+  background:#fff6e8;
+  cursor:pointer;
+}
+.empty-plus{
+  opacity:0;
+  font-size:9px;
+  color:#c2ad94;
+  text-align:center;
+}
+.slot.empty:hover .empty-plus{opacity:1}
+.booked,.cleaning-slot{
+  cursor:pointer;
+  border-left:4px solid transparent;
+}
+.booked.sauna{
+  background:#fff0df;
+  border-left-color:#d7782f;
+}
+.booked.combo{
+  background:#edf8ed;
+  border-left-color:#4b9b55;
+}
+.booked.meeting{
+  background:#f0edff;
+  border-left-color:#6f63b6;
+}
+.booked.cancel{
+  background:#f2f2f2;
+  color:#888;
+  border-left-color:#999;
+}
+.booked.gender-female{
+  background:#ffe8f1!important;
+  border-left-color:#e45f97!important;
+}
+.booked.gender-mixed{
+  background:#f0eaff!important;
+  border-left-color:#8b6bd6!important;
+}
+.cleaning-slot{
+  background:repeating-linear-gradient(-45deg,#f1e7da,#f1e7da 8px,#e5d6c3 8px,#e5d6c3 16px);
+  border-left-color:#b7a28a;
+}
+.booking-main{
+  font-size:9.5px;
+  line-height:1.2;
+  overflow:hidden;
+}
+.booking-main strong{
+  display:block;
+  font-size:10px;
+  white-space:nowrap;
+}
+.booking-continuing,.cleaning-main{
+  height:100%;
+  display:flex;
+  align-items:center;
+  font-size:9px;
+  color:rgba(47,42,36,.72);
+}
+.route-badge,.status,.gender-badge{
+  display:inline-block;
+  margin-top:1px;
+  padding:1px 4px;
+  border-radius:999px;
+  font-size:8px;
+  background:rgba(255,255,255,.75);
+  font-weight:bold;
+}
+.route-badge{
+  background:rgba(47,42,36,.12);
+}
+
+.modal-bg{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  z-index:100;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+.modal{
+  width:min(600px,94vw);
+  max-height:90vh;
+  overflow:auto;
+  background:#fff;
+  border-radius:16px;
+  padding:16px;
+  box-shadow:0 12px 30px rgba(0,0,0,.25);
+}
+.modal h2{
+  margin:0 0 12px;
+  font-size:17px;
+}
+.form-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+.form-field{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.form-field.full,.option-box{
+  grid-column:1/-1;
+}
+.form-field label{
+  font-size:12px;
+  font-weight:bold;
+  color:#6a5a4a;
+}
+.form-field input,
+.form-field select,
+.form-field textarea{
+  width:100%;
+  border:1px solid #d8c9b6;
+  border-radius:8px;
+  padding:8px 9px;
+  font-size:12px;
+  font-family:inherit;
+}
+.form-field textarea{
+  min-height:60px;
+}
+.price-note{
+  font-size:10px;
+  color:#7b6d5f;
+  line-height:1.4;
+}
+.option-box{
+  background:#fffaf2;
+  border:1px solid #eadfce;
+  border-radius:10px;
+  padding:9px 10px;
+}
+.option-title{
+  font-size:11px;
+  font-weight:bold;
+  color:#6a5a4a;
+  margin-bottom:6px;
+}
+.option-top-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.option-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+  background:#fff;
+  border:1px solid #e2d5c3;
+  border-radius:999px;
+  padding:5px 8px;
+}
+.option-left{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:11px;
+  font-weight:bold;
+  white-space:nowrap;
+}
+.option-left input{
+  width:auto;
+}
+.qty-wrap{
+  display:flex;
+  align-items:center;
+  gap:3px;
+  font-size:10px;
+}
+.qty-wrap input{
+  width:42px;
+  padding:3px 5px;
+  font-size:11px;
+}
+.option-price{
+  color:#7b6d5f;
+  font-size:10px;
+}
+.bath-option-row{
+  margin-top:7px;
+  padding-top:7px;
+  border-top:1px solid #eadfce;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+.bath-option-title{
+  font-size:11px;
+  font-weight:bold;
+  color:#6a5a4a;
+}
+.bath-radio{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  background:#fff;
+  border:1px solid #e2d5c3;
+  border-radius:999px;
+  padding:5px 8px;
+  font-size:11px;
+  font-weight:bold;
+}
+.option-small-note{
+  margin-top:5px;
+  font-size:10px;
+  color:#7b6d5f;
+}
+.alert{
+  display:none;
+  margin-bottom:12px;
+  background:#fff0f0;
+  border:1px solid #e6b6b6;
+  color:#8b2f2f;
+  border-radius:10px;
+  padding:9px;
+  font-size:12px;
+}
+.modal-row{
+  padding:7px 0;
+  border-bottom:1px solid #eee3d5;
+  font-size:12px;
+}
+.modal-row b{
+  display:inline-block;
+  width:100px;
+  color:#6a5a4a;
+}
+.modal-actions{
+  display:flex;
+  gap:8px;
+  margin-top:14px;
+  flex-wrap:wrap;
+}
+.modal-actions button{
+  flex:1;
+  border:none;
+  border-radius:10px;
+  padding:10px;
+  font-weight:bold;
+  cursor:pointer;
+  font-size:12px;
+}
+.save-btn,.close-btn{
+  background:#2f2a24;
+  color:#fff;
+}
+.danger-btn{
+  background:#eee;
+  color:#555;
+}
+.delete-btn{
+  background:#8b2f2f;
+  color:#fff;
+}
+@media(max-width:760px){
+  .form-grid{grid-template-columns:1fr}
+  .summary{grid-template-columns:repeat(4,120px);overflow:auto}
+}
+
+/* ===== 表を画面幅いっぱいに整える ===== */
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+}
+
+body {
+  background: #f5f2ec;
+}
+
+header,
+.toolbar,
+.summary,
+.note-box,
+.legend,
+.memo {
+  width: 100%;
+}
+
+.board-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: calc(100vh - 230px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 0 10px 18px !important;
+}
+
+.board {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  display: grid !important;
+  grid-template-columns: 72px repeat(6, minmax(0, 1fr)) !important;
+  border-radius: 10px !important;
+}
+
+.time-head,
+.time-label {
+  min-width: 72px !important;
+  width: 72px !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+
+.room-head {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+.room-title {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+
+.cell {
+  min-width: 0 !important;
+}
+
+.booking-main {
+  width: 100%;
+  overflow: hidden;
+}
+
+.booking-main strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.booking-main br {
+  line-height: 1.1;
+}
+
+.booking-continuing,
+.cleaning-main {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 大きい画面ではさらに見やすく */
+@media (min-width: 1300px) {
+  .board {
+    grid-template-columns: 78px repeat(6, minmax(0, 1fr)) !important;
+  }
+
+  .time-head,
+  .time-label {
+    min-width: 78px !important;
+    width: 78px !important;
+  }
+
+  .room-head {
+    font-size: 12px !important;
+  }
+
+  .booking-main {
+    font-size: 10.5px !important;
+  }
+
+  .booking-main strong {
+    font-size: 11px !important;
+  }
+}
+
+/* 小さい画面だけ横スクロール */
+@media (max-width: 900px) {
+  .board-wrap {
+    overflow-x: auto !important;
+  }
+
+  .board {
+    width: max-content !important;
+    min-width: 980px !important;
+    grid-template-columns: 72px repeat(6, 150px) !important;
+  }
+}
+
+</style>
+</head>
+
+<body>
+<header>
+  <h1>店舗側予約管理画面</h1>
+  <p>2Fサウナ個室・会議室の予約状況を管理できます</p>
+</header>
+
+<section class="toolbar">
+  <label>表示日：<input type="date" id="dateInput"></label>
+  <label>
+    表示：
+    <select id="filterSelect" onchange="renderBoard()">
+      <option value="all">すべて</option>
+      <option value="sauna">サウナ</option>
+      <option value="combo">サウナ＋コワーキング</option>
+      <option value="meeting">会議室</option>
+      <option value="cancel">キャンセル</option>
+    </select>
+  </label>
+  <button onclick="renderBoard()">更新</button>
+  <button class="secondary" onclick="openAddModal()">予約を追加</button>
+  <button onclick="window.print()">印刷</button>
+</section>
+
+<section class="summary">
+  <div class="summary-card"><div class="label">本日の予約数</div><div class="value" id="totalCount">0</div></div>
+  <div class="summary-card"><div class="label">利用人数</div><div class="value" id="peopleCount">0</div></div>
+  <div class="summary-card"><div class="label">売上予定</div><div class="value" id="salesTotal">¥0</div></div>
+  <div class="summary-card"><div class="label">キャンセル</div><div class="value" id="cancelCount">0</div></div>
+</section>
+
+<div class="note-box">
+  <b>運用メモ：</b>
+  コワーキングのみ利用は予約不要。サウナ＋コワーキングはサウナ料金20%OFF＋コワーキング1,500円×人数×人数。
+  会議室は1時間1,000円。清掃時間はROOM1・4が15分、ROOM2が20分、ROOM3・5が30分です。
+</div>
+
+<div class="legend">
+  <span><i class="dot sauna"></i>サウナ</span>
+  <span><i class="dot combo"></i>サウナ＋コワーキング</span>
+  <span><i class="dot meeting"></i>会議室</span>
+  <span><i class="dot cleaning"></i>清掃</span>
+  <span><i class="dot cancel"></i>キャンセル</span>
+</div>
+
+<div class="board-wrap">
+  <div class="board" id="board"></div>
+</div>
+
+<div class="memo">
+  <b>メモ：</b>
+  予約枠は終了時間まで色がつき、終了後に清掃枠が自動表示されます。ROOM帯と時間軸は固定表示です。
+</div>
+
+<div class="modal-bg" id="detailModalBg">
+  <div class="modal">
+    <h2 id="detailModalTitle">予約詳細</h2>
+    <div id="detailModalBody"></div>
+    <div class="modal-actions">
+      <button class="close-btn" onclick="closeDetailModal()">閉じる</button>
+      <button class="danger-btn" onclick="cancelSelectedBooking()">キャンセル処理</button>
+      <button class="delete-btn" onclick="deleteSelectedBooking()">削除</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="addModalBg">
+  <div class="modal">
+    <h2>予約を追加</h2>
+    <div class="alert" id="formAlert"></div>
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label>予約日</label>
+        <input type="date" id="formDate">
+      </div>
+
+      <div class="form-field">
+        <label>予約経路</label>
+        <select id="formRoute">
+          <option value="LINE">LINE</option>
+          <option value="電話">電話</option>
+          <option value="飛び込み">飛び込み</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>ROOM</label>
+        <select id="formRoom" onchange="onRoomChanged()">
+          <option value="ROOM1">ROOM1 / 清掃15分</option>
+          <option value="ROOM2">ROOM2 / 清掃20分</option>
+          <option value="ROOM3">ROOM3 / 清掃30分</option>
+          <option value="ROOM4">ROOM4 / 清掃15分</option>
+          <option value="ROOM5">ROOM5 / 清掃30分</option>
+          <option value="会議室">会議室 / 清掃なし</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>メニュー</label>
+        <select id="formType" onchange="onTypeChanged()">
+          <option value="sauna">サウナ</option>
+          <option value="combo">サウナ＋コワーキング</option>
+          <option value="meeting">会議室</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>開始時間</label>
+        <select id="formStart" onchange="updateAutoPrice()"></select>
+      </div>
+
+      <div class="form-field">
+        <label>利用時間</label>
+        <select id="formDuration" onchange="updateAutoPrice()"></select>
+      </div>
+
+      <div class="form-field">
+        <label>お客様名</label>
+        <input type="text" id="formName" placeholder="例：山田様">
+      </div>
+
+      <div class="form-field">
+        <label>人数</label>
+        <select id="formPeople" onchange="updateGenderOptions(); updateOptionAvailability(); updateAutoPrice();"></select>
+      </div>
+
+      <div class="form-field">
+        <label>性別・構成</label>
+        <select id="formGender" onchange="updateOptionAvailability(); updateAutoPrice();"></select>
+      </div>
+
+      <div class="form-field">
+        <label>電話番号</label>
+        <input type="tel" id="formPhone" placeholder="090-0000-0000">
+      </div>
+
+      <div class="form-field full">
+        <label>金額</label>
+        <input type="number" id="formPrice" min="0">
+        <div class="price-note" id="priceNote">自動計算されます。</div>
+      </div>
+
+      <div class="option-box">
+        <div class="option-title">オプション</div>
+
+        <div class="option-top-row">
+          <div class="option-item">
+            <label class="option-left"><input type="checkbox" id="optHat" onchange="updateAutoPrice()">サウナハット</label>
+            <div class="qty-wrap"><input type="number" id="optHatQty" min="1" max="9" value="1" oninput="updateAutoPrice()">個 <span class="option-price">770円</span></div>
+          </div>
+
+          <div class="option-item">
+            <label class="option-left"><input type="checkbox" id="optRefa" onchange="updateAutoPrice()">Refa</label>
+            <div class="qty-wrap"><input type="number" id="optRefaQty" min="1" max="9" value="1" oninput="updateAutoPrice()">個 <span class="option-price">410円</span></div>
+          </div>
+
+          <div class="option-item" id="swimsuitOptionItem">
+            <label class="option-left"><input type="checkbox" id="optSwimsuit" onchange="updateAutoPrice()">水着レンタル</label>
+            <div class="qty-wrap"><input type="number" id="optSwimsuitQty" min="1" max="9" value="1" oninput="updateAutoPrice()">着 <span class="option-price">330円</span></div>
+          </div>
+        </div>
+
+        <div class="bath-option-row" id="bathOptionBlock">
+          <div class="bath-option-title">風呂オプション</div>
+          <label class="bath-radio"><input type="radio" name="bathOption" id="optBathNone" value="" checked onchange="updateAutoPrice()">なし</label>
+          <label class="bath-radio"><input type="radio" name="bathOption" id="optMint" value="ミント風呂" onchange="updateAutoPrice()">ミント風呂</label>
+          <label class="bath-radio"><input type="radio" name="bathOption" id="optCool" value="極的COOL" onchange="updateAutoPrice()">極的COOL</label>
+        </div>
+
+        <div class="option-small-note">
+          風呂オプションはROOM3・ROOM5のみ。水着レンタルは2名以上かつ男女利用のみ。
+        </div>
+      </div>
+
+      <div class="form-field full">
+        <label>備考</label>
+        <textarea id="formNote" placeholder="電話予約、現地決済、その他メモなど"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="save-btn" onclick="saveBooking()">登録する</button>
+      <button class="danger-btn" onclick="closeAddModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "totonoi_admin_clean_full_v1";
+
+const rooms = [
+  { id:"ROOM1", capacity:2, cleaning:15, durations:[70,90,120] },
+  { id:"ROOM2", capacity:2, cleaning:20, durations:[70,90,120] },
+  { id:"ROOM3", capacity:1, cleaning:30, durations:[90,120] },
+  { id:"ROOM4", capacity:1, cleaning:15, durations:[70,90,120] },
+  { id:"ROOM5", capacity:4, cleaning:30, durations:[90,120] },
+  { id:"会議室", capacity:8, cleaning:0, durations:[60,120,180,240,300,360,420,480] }
+];
+
+const priceTable = {
+  ROOM1:{70:{1:3800,2:6800},90:{1:4200,2:7200},120:{1:5400,2:9800}},
+  ROOM2:{70:{1:4200,2:7200},90:{1:4600,2:7800},120:{1:5600,2:10400}},
+  ROOM3:{90:{1:4500},120:{1:5700}},
+  ROOM4:{70:{1:3040},90:{1:3360},120:{1:4320}},
+  ROOM5:{90:{1:8800,2:11800,3:15600,4:19600},120:{1:12000,2:14200,3:19200,4:24400}},
+  会議室:{
+    60:{1:1000,2:1000,3:1000,4:1000,5:1000,6:1000,7:1000,8:1000},
+    120:{1:2000,2:2000,3:2000,4:2000,5:2000,6:2000,7:2000,8:2000},
+    180:{1:3000,2:3000,3:3000,4:3000,5:3000,6:3000,7:3000,8:3000},
+    240:{1:4000,2:4000,3:4000,4:4000,5:4000,6:4000,7:4000,8:4000},
+    300:{1:5000,2:5000,3:5000,4:5000,5:5000,6:5000,7:5000,8:5000},
+    360:{1:6000,2:6000,3:6000,4:6000,5:6000,6:6000,7:6000,8:6000},
+    420:{1:7000,2:7000,3:7000,4:7000,5:7000,6:7000,7:7000,8:7000},
+    480:{1:8000,2:8000,3:8000,4:8000,5:8000,6:8000,7:8000,8:8000}
+  }
+};
+
+const times = [];
+for(let m=8*60; m<=24*60; m+=15) times.push(minutesToTime(m));
+
+let bookings = loadBookings();
+let selectedBookingId = null;
+
+function todayString(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function loadBookings(){
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if(saved){
+    try{return JSON.parse(saved)}catch(e){}
+  }
+  return [
+    {id:1,date:todayString(),room:"ROOM1",start:"10:00",end:"12:00",duration:120,name:"山田様",people:2,gender:"男女",type:"sauna",menu:"サウナ 120分",option:"サウナハット×2",price:11340,status:"予約確定",phone:"090-0000-0000",route:"LINE",floor:"2F",note:"サンプル"},
+    {id:2,date:todayString(),room:"ROOM5",start:"18:00",end:"20:00",duration:120,name:"田中様",people:4,gender:"女性のみ",type:"sauna",menu:"サウナ 120分",option:"極的COOL",price:24400,status:"予約確定",phone:"070-2222-2222",route:"電話",floor:"2F",note:"サンプル"},
+    {id:3,date:todayString(),room:"会議室",start:"13:00",end:"15:00",duration:120,name:"会議室利用",people:4,gender:"未確認",type:"meeting",menu:"会議室 2時間",option:"なし",price:2000,status:"予約確定",phone:"",route:"飛び込み",floor:"会議室",note:"サンプル"}
+  ];
+}
+
+function saveBookings(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+}
+
+function timeToMinutes(time){
+  const [h,m]=time.split(":").map(Number);
+  return h*60+m;
+}
+
+function minutesToTime(minutes){
+  const h=Math.floor(minutes/60);
+  const m=minutes%60;
+  return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`;
+}
+
+function getRoom(roomId){
+  return rooms.find(r=>r.id===roomId);
+}
+
+function isActive(b){
+  return b.status !== "キャンセル" && b.type !== "cancel";
+}
+
+function getCleaningEnd(b){
+  const r=getRoom(b.room);
+  return minutesToTime(timeToMinutes(b.end)+(r?.cleaning||0));
+}
+
+function isInsideBooking(roomId,time,b){
+  if(!isActive(b)) return false;
+  const t=timeToMinutes(time), s=timeToMinutes(b.start), e=timeToMinutes(b.end);
+  return b.room===roomId && t>=s && t<e;
+}
+
+function isInsideCleaning(roomId,time,b){
+  if(!isActive(b)) return false;
+  const r=getRoom(b.room);
+  const clean=r?.cleaning||0;
+  if(clean<=0) return false;
+  const t=timeToMinutes(time), e=timeToMinutes(b.end);
+  return b.room===roomId && t>=e && t<e+clean;
+}
+
+function visibleBookings(){
+  const date=document.getElementById("dateInput").value;
+  return bookings.filter(b=>b.date===date);
+}
+
+function getSlot(roomId,time,filter){
+  const list=visibleBookings();
+  const booking=list.find(b=>{
+    if(filter!=="all" && b.type!==filter) return false;
+    return isInsideBooking(roomId,time,b);
+  });
+  if(booking) return {kind:"booking",booking};
+
+  if(filter==="all"){
+    const cleaning=list.find(b=>isInsideCleaning(roomId,time,b));
+    if(cleaning) return {kind:"cleaning",booking:cleaning};
+  }
+
+  return {kind:"empty"};
+}
+
+function getGenderClass(b){
+  if(b.gender==="女性" || b.gender==="女性のみ") return "gender-female";
+  if(b.gender==="男女") return "gender-mixed";
+  return "";
+}
+
+function getGenderBadge(b){
+  if(!b.gender) return "";
+  return `<span class="gender-badge">${b.gender}</span>`;
+}
+
+function makeCell(text,cls){
+  const div=document.createElement("div");
+  div.className=cls;
+  div.textContent=text;
+  return div;
+}
+
+function renderBoard(){
+  const board=document.getElementById("board");
+  const filter=document.getElementById("filterSelect").value;
+  board.innerHTML="";
+
+  board.appendChild(makeCell("時間","time-head"));
+
+  rooms.forEach(room=>{
+    const div=makeCell("", "room-head");
+    div.innerHTML=`<span class="room-title">${room.id}</span>`;
+    board.appendChild(div);
+  });
+
+  times.forEach(time=>{
+    board.appendChild(makeCell(time,"cell time-label"));
+
+    rooms.forEach(room=>{
+      const slot=getSlot(room.id,time,filter);
+
+      if(slot.kind==="booking"){
+        const b=slot.booking;
+        const cell=makeCell("",`cell slot booked ${b.type} ${getGenderClass(b)}`);
+        if(b.start===time){
+          cell.innerHTML=`
+            <div class="booking-main">
+              <strong>${b.start}〜${b.end} ${b.name}</strong>
+              ${b.menu}<br>
+              ${b.people}名 / ${Number(b.price||0).toLocaleString()}円<br>
+              <span class="route-badge">${b.route||"LINE"}</span>
+              ${getGenderBadge(b)}
+              <span class="status">${b.status}</span>
+            </div>`;
+        }else{
+          cell.innerHTML=`<div class="booking-continuing">${b.end}まで使用中</div>`;
+        }
+        cell.onclick=()=>openDetailModal(b.id);
+        board.appendChild(cell);
+      }else if(slot.kind==="cleaning"){
+        const b=slot.booking;
+        const r=getRoom(b.room);
+        const cell=makeCell("", "cell slot cleaning-slot");
+        cell.innerHTML=`<div class="cleaning-main">清掃中 ${getCleaningEnd(b)}まで<br>${r.cleaning}分</div>`;
+        cell.onclick=()=>openDetailModal(b.id);
+        board.appendChild(cell);
+      }else{
+        const cell=makeCell("", "cell slot empty");
+        cell.innerHTML=`<div class="empty-plus">＋追加</div>`;
+        cell.onclick=()=>openAddModal(room.id,time);
+        board.appendChild(cell);
+      }
+    });
+  });
+
+  updateSummary();
+}
+
+function updateSummary(){
+  const list=visibleBookings();
+  const active=list.filter(isActive);
+  const cancel=list.filter(b=>!isActive(b));
+  document.getElementById("totalCount").textContent=active.length;
+  document.getElementById("peopleCount").textContent=active.reduce((s,b)=>s+Number(b.people||0),0);
+  document.getElementById("salesTotal").textContent="¥"+active.reduce((s,b)=>s+Number(b.price||0),0).toLocaleString();
+  document.getElementById("cancelCount").textContent=cancel.length;
+}
+
+function setupStartTimes(){
+  const sel=document.getElementById("formStart");
+  sel.innerHTML="";
+  times.filter(t=>t!=="24:00").forEach(t=>{
+    const opt=document.createElement("option");
+    opt.value=t;
+    opt.textContent=t;
+    sel.appendChild(opt);
+  });
+}
+
+function setupDurations(){
+  const roomId=document.getElementById("formRoom").value;
+  const room=getRoom(roomId);
+  const sel=document.getElementById("formDuration");
+  const old=sel.value;
+  sel.innerHTML="";
+  room.durations.forEach(d=>{
+    const opt=document.createElement("option");
+    opt.value=String(d);
+    opt.textContent=roomId==="会議室" ? `${d/60}時間のご利用` : `${d}分`;
+    sel.appendChild(opt);
+  });
+  if(room.durations.includes(Number(old))) sel.value=old;
+  else sel.value=roomId==="会議室" ? "60" : (room.durations.includes(120) ? "120" : String(room.durations[0]));
+}
+
+function setupPeople(){
+  const roomId=document.getElementById("formRoom").value;
+  const room=getRoom(roomId);
+  const sel=document.getElementById("formPeople");
+  const old=Number(sel.value||1);
+  sel.innerHTML="";
+  for(let i=1;i<=room.capacity;i++){
+    const opt=document.createElement("option");
+    opt.value=String(i);
+    opt.textContent=`${i}名`;
+    sel.appendChild(opt);
+  }
+  sel.value=String(Math.min(old,room.capacity));
+}
+
+function updateGenderOptions(){
+  const people=Number(document.getElementById("formPeople").value||1);
+  const sel=document.getElementById("formGender");
+  const old=sel.value||"未確認";
+  const opts=people>=2 ? ["未確認","男性のみ","女性のみ","男女"] : ["未確認","男性","女性"];
+  sel.innerHTML="";
+  opts.forEach(v=>{
+    const opt=document.createElement("option");
+    opt.value=v;
+    opt.textContent=v;
+    sel.appendChild(opt);
+  });
+  sel.value=opts.includes(old) ? old : "未確認";
+}
+
+function onRoomChanged(){
+  const room=document.getElementById("formRoom").value;
+  const type=document.getElementById("formType");
+  if(room==="会議室") type.value="meeting";
+  else if(type.value==="meeting") type.value="sauna";
+  setupDurations();
+  setupPeople();
+  updateGenderOptions();
+  updateOptionAvailability();
+  updateAutoPrice();
+}
+
+function onTypeChanged(){
+  const type=document.getElementById("formType").value;
+  const roomSel=document.getElementById("formRoom");
+  if(type==="meeting") roomSel.value="会議室";
+  if(type!=="meeting" && roomSel.value==="会議室") roomSel.value="ROOM1";
+  setupDurations();
+  setupPeople();
+  updateGenderOptions();
+  updateOptionAvailability();
+  updateAutoPrice();
+}
+
+function updateOptionAvailability(){
+  const room=document.getElementById("formRoom").value;
+  const type=document.getElementById("formType").value;
+  const people=Number(document.getElementById("formPeople").value||1);
+  const gender=document.getElementById("formGender").value;
+  const isMeeting=type==="meeting";
+
+  const bathBlock=document.getElementById("bathOptionBlock");
+  const bathAllowed=!isMeeting && (room==="ROOM3" || room==="ROOM5");
+  bathBlock.style.display=bathAllowed ? "flex" : "none";
+  if(!bathAllowed) document.getElementById("optBathNone").checked=true;
+
+  const swimsuitAllowed=!isMeeting && people>=2 && gender==="男女";
+  const swimsuitItem=document.getElementById("swimsuitOptionItem");
+  swimsuitItem.style.display=swimsuitAllowed ? "flex" : "none";
+  if(!swimsuitAllowed){
+    document.getElementById("optSwimsuit").checked=false;
+    document.getElementById("optSwimsuitQty").value="1";
+  }
+
+  ["optHat","optRefa","optHatQty","optRefaQty"].forEach(id=>{
+    document.getElementById(id).disabled=isMeeting;
+  });
+
+  if(isMeeting){
+    document.getElementById("optHat").checked=false;
+    document.getElementById("optRefa").checked=false;
+  }
+}
+
+function calculateBasePrice(room,duration,people,type){
+  const base=priceTable?.[room]?.[duration]?.[people];
+  if(base===undefined) return null;
+
+  if(type==="combo"){
+    const saunaDiscount=Math.round(base*0.8);
+    const coworkingPrice = 1500 * people;
+    return {
+      base,
+      total: saunaDiscount + coworkingPrice,
+      text:`サウナ通常${base.toLocaleString()}円 → 20%OFF ${saunaDiscount.toLocaleString()}円 ＋ コワーキング1,500円×${people}名（${coworkingPrice.toLocaleString()}円）`
+    };
+  }
+
+  if(type==="meeting"){
+    return {base,total:base,text:`会議室 ${duration/60}時間`};
+  }
+
+  return {base,total:base,text:`サウナ料金`};
+}
+
+function calculateOptionPrice(){
+  let total=0;
+  if(document.getElementById("optHat").checked) total += 770 * Number(document.getElementById("optHatQty").value||1);
+  if(document.getElementById("optRefa").checked) total += 410 * Number(document.getElementById("optRefaQty").value||1);
+  if(document.getElementById("optSwimsuit").checked) total += 330 * Number(document.getElementById("optSwimsuitQty").value||1);
+  return total;
+}
+
+function updateAutoPrice(){
+  const room=document.getElementById("formRoom").value;
+  const duration=Number(document.getElementById("formDuration").value);
+  const people=Number(document.getElementById("formPeople").value);
+  const type=document.getElementById("formType").value;
+  const priceInput=document.getElementById("formPrice");
+  const priceNote=document.getElementById("priceNote");
+
+  const calc=calculateBasePrice(room,duration,people,type);
+  if(!calc){
+    priceInput.value="";
+    priceNote.textContent="この条件の料金設定がありません。";
+    return;
+  }
+
+  const optPrice=calculateOptionPrice();
+  const total=calc.total+optPrice;
+  priceInput.value=total;
+
+  if(optPrice>0){
+    priceNote.textContent=`${calc.text}：${calc.total.toLocaleString()}円 ＋ オプション${optPrice.toLocaleString()}円 ＝ ${total.toLocaleString()}円`;
+  }else{
+    priceNote.textContent=`${calc.text}：${calc.total.toLocaleString()}円`;
+  }
+}
+
+function getSelectedOptionsText(){
+  const arr=[];
+  if(document.getElementById("optHat").checked) arr.push(`サウナハット×${document.getElementById("optHatQty").value}`);
+  if(document.getElementById("optRefa").checked) arr.push(`Refa×${document.getElementById("optRefaQty").value}`);
+
+  const bath=document.querySelector('input[name="bathOption"]:checked')?.value || "";
+  if(bath) arr.push(bath);
+
+  if(document.getElementById("optSwimsuit").checked) arr.push(`水着レンタル×${document.getElementById("optSwimsuitQty").value}`);
+
+  return arr.length ? arr.join("、") : "なし";
+}
+
+function openAddModal(roomId="",startTime=""){
+  clearFormAlert();
+  const date=document.getElementById("dateInput").value || todayString();
+
+  document.getElementById("formDate").value=date;
+  document.getElementById("formRoute").value="LINE";
+  document.getElementById("formRoom").value=roomId || "ROOM1";
+  document.getElementById("formType").value=roomId==="会議室" ? "meeting" : "sauna";
+  document.getElementById("formStart").value=startTime || "10:00";
+  document.getElementById("formName").value="";
+  document.getElementById("formPhone").value="";
+  document.getElementById("formNote").value="";
+  document.getElementById("optHat").checked=false;
+  document.getElementById("optRefa").checked=false;
+  document.getElementById("optSwimsuit").checked=false;
+  document.getElementById("optHatQty").value="1";
+  document.getElementById("optRefaQty").value="1";
+  document.getElementById("optSwimsuitQty").value="1";
+  document.getElementById("optBathNone").checked=true;
+
+  setupDurations();
+  setupPeople();
+  updateGenderOptions();
+  updateOptionAvailability();
+  updateAutoPrice();
+
+  document.getElementById("addModalBg").style.display="flex";
+}
+
+function closeAddModal(){
+  document.getElementById("addModalBg").style.display="none";
+}
+
+function showFormAlert(msg){
+  const el=document.getElementById("formAlert");
+  el.textContent=msg;
+  el.style.display="block";
+}
+
+function clearFormAlert(){
+  const el=document.getElementById("formAlert");
+  el.textContent="";
+  el.style.display="none";
+}
+
+function saveBooking(){
+  clearFormAlert();
+
+  const date=document.getElementById("formDate").value;
+  const room=document.getElementById("formRoom").value;
+  const type=document.getElementById("formType").value;
+  const start=document.getElementById("formStart").value;
+  const duration=Number(document.getElementById("formDuration").value);
+  const end=minutesToTime(timeToMinutes(start)+duration);
+  const people=Number(document.getElementById("formPeople").value);
+  const gender=document.getElementById("formGender").value;
+  const route=document.getElementById("formRoute").value;
+  const name=document.getElementById("formName").value.trim() || "お客様";
+  const phone=document.getElementById("formPhone").value.trim();
+  const note=document.getElementById("formNote").value.trim();
+  const roomInfo=getRoom(room);
+  const cleanEnd=timeToMinutes(end)+(roomInfo.cleaning||0);
+
+  if(!date){showFormAlert("予約日を入力してください。");return}
+  if(timeToMinutes(end)>24*60){showFormAlert("利用終了時間が24:00を超えています。");return}
+  if(cleanEnd>24*60){showFormAlert("清掃終了時間が24:00を超えています。");return}
+
+  const bath=document.querySelector('input[name="bathOption"]:checked')?.value || "";
+  if(bath && !(room==="ROOM3" || room==="ROOM5")){
+    showFormAlert("風呂オプションはROOM3・ROOM5のみ選択できます。");
+    return;
+  }
+  if(document.getElementById("optSwimsuit").checked && !(people>=2 && gender==="男女")){
+    showFormAlert("水着レンタルは2名以上かつ男女利用の場合のみ選択できます。");
+    return;
+  }
+
+  updateAutoPrice();
+  const price=Number(document.getElementById("formPrice").value||0);
+  const calc=calculateBasePrice(room,duration,people,type);
+  if(!calc){showFormAlert("この条件の料金設定がありません。");return}
+
+  const newStart=timeToMinutes(start);
+  const newEndWithClean=timeToMinutes(end)+(roomInfo.cleaning||0);
+
+  const conflict=bookings.find(b=>{
+    if(b.date!==date || b.room!==room || !isActive(b)) return false;
+    const bs=timeToMinutes(b.start);
+    const be=timeToMinutes(b.end)+(getRoom(b.room)?.cleaning||0);
+    return newStart < be && newEndWithClean > bs;
+  });
+
+  if(conflict){
+    showFormAlert(`${room}は ${conflict.start}〜${conflict.end} に予約があります。清掃終了は ${getCleaningEnd(conflict)} です。`);
+    return;
+  }
+
+  const booking={
+    id:Date.now(),
+    date,room,start,end,duration,name,people,gender,type,
+    menu:type==="meeting" ? `会議室 ${duration/60}時間` : type==="combo" ? `サウナ＋コワーキング ${duration}分` : `サウナ ${duration}分`,
+    option:getSelectedOptionsText(),
+    price,
+    status:"予約確定",
+    phone,
+    route,
+    floor:type==="meeting" ? "会議室" : type==="combo" ? "2F ROOM利用＋1Fコワーキング" : "2F",
+    note
+  };
+
+  bookings.push(booking);
+  saveBookings();
+  document.getElementById("dateInput").value=date;
+  closeAddModal();
+  renderBoard();
+}
+
+function openDetailModal(id){
+  selectedBookingId=id;
+  const b=bookings.find(x=>x.id===id);
+  if(!b) return;
+  const clean=getRoom(b.room)?.cleaning||0;
+  document.getElementById("detailModalTitle").textContent=`${b.room}｜${b.name}`;
+  document.getElementById("detailModalBody").innerHTML=`
+    <div class="modal-row"><b>予約日</b>${b.date}</div>
+    <div class="modal-row"><b>予約経路</b>${b.route||"LINE"}</div>
+    <div class="modal-row"><b>利用場所</b>${b.floor}</div>
+    <div class="modal-row"><b>利用時間</b>${b.start}〜${b.end}</div>
+    <div class="modal-row"><b>清掃時間</b>${clean>0 ? `${b.end}〜${getCleaningEnd(b)}（${clean}分）` : "なし"}</div>
+    <div class="modal-row"><b>メニュー</b>${b.menu}</div>
+    <div class="modal-row"><b>人数</b>${b.people}名</div>
+    <div class="modal-row"><b>性別・構成</b>${b.gender||"未確認"}</div>
+    <div class="modal-row"><b>オプション</b>${b.option||"なし"}</div>
+    <div class="modal-row"><b>金額</b>${Number(b.price||0).toLocaleString()}円</div>
+    <div class="modal-row"><b>ステータス</b>${b.status}</div>
+    <div class="modal-row"><b>電話番号</b>${b.phone||"未入力"}</div>
+    <div class="modal-row"><b>備考</b>${b.note||"なし"}</div>
+  `;
+  document.getElementById("detailModalBg").style.display="flex";
+}
+
+function closeDetailModal(){
+  document.getElementById("detailModalBg").style.display="none";
+  selectedBookingId=null;
+}
+
+function cancelSelectedBooking(){
+  if(!selectedBookingId) return;
+  const b=bookings.find(x=>x.id===selectedBookingId);
+  if(!b) return;
+  if(!confirm("この予約をキャンセル扱いにしますか？")) return;
+  b.type="cancel";
+  b.status="キャンセル";
+  b.price=0;
+  b.note=b.note ? b.note+" / キャンセル処理済み" : "キャンセル処理済み";
+  saveBookings();
+  closeDetailModal();
+  renderBoard();
+}
+
+function deleteSelectedBooking(){
+  if(!selectedBookingId) return;
+  if(!confirm("この予約を完全に削除しますか？")) return;
+  bookings=bookings.filter(b=>b.id!==selectedBookingId);
+  saveBookings();
+  closeDetailModal();
+  renderBoard();
+}
+
+document.getElementById("dateInput").value=todayString();
+setupStartTimes();
+renderBoard();
+</script>
+</body>
+</html>

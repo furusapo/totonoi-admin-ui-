@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>店舗側予約管理画面</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:"Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+  background:#f5f2ec;
+  color:#2f2a24;
+  font-size:12px;
+}
+header{
+  background:#2f2a24;
+  color:#fff;
+  padding:10px 14px;
+}
+header h1{
+  margin:0;
+  font-size:17px;
+}
+header p{
+  margin:3px 0 0;
+  font-size:11px;
+  opacity:.8;
+}
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+  padding:8px 10px;
+  background:#fffaf2;
+  border-bottom:1px solid #e5d9c8;
+}
+.toolbar label{
+  font-size:11px;
+  font-weight:bold;
+}
+.toolbar input,
+.toolbar select,
+.toolbar button{
+  border:1px solid #d8c9b6;
+  border-radius:8px;
+  padding:6px 8px;
+  font-size:11px;
+  background:#fff;
+}
+.toolbar button{
+  background:#2f2a24;
+  color:#fff;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+}
+.toolbar button.secondary{
+  background:#7a6755;
+}
+.summary{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  padding:8px 10px;
+}
+.summary-card{
+  background:#fff;
+  border:1px solid #eadfce;
+  border-radius:12px;
+  padding:8px 10px;
+  box-shadow:0 3px 10px rgba(72,55,33,.08);
+}
+.summary-card .label{
+  font-size:10px;
+  color:#7b6d5f;
+}
+.summary-card .value{
+  font-size:17px;
+  font-weight:bold;
+  margin-top:3px;
+}
+.note-box,.memo{
+  margin:0 10px 8px;
+  background:#fffaf2;
+  border:1px solid #eadfce;
+  border-radius:12px;
+  padding:8px 10px;
+  font-size:10.5px;
+  line-height:1.5;
+}
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  padding:0 10px 8px;
+  font-size:10.5px;
+}
+.legend span{
+  background:#fff;
+  border:1px solid #eadfce;
+  border-radius:999px;
+  padding:4px 7px;
+}
+.dot{
+  display:inline-block;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  margin-right:4px;
+}
+.dot.sauna{background:#d7782f}
+.dot.combo{background:#4b9b55}
+.dot.meeting{background:#6f63b6}
+.dot.cleaning{background:#b7a28a}
+.dot.cancel{background:#999}
+
+.board-wrap{
+  height:calc(100vh - 195px);
+  overflow:auto;
+  padding:0 10px 16px;
+}
+.board{
+  display:grid;
+  grid-template-columns:72px repeat(6,150px);
+  min-width:972px;
+  background:#fff;
+  border:1px solid #ded1bf;
+  border-radius:10px;
+  overflow:visible;
+}
+.cell{
+  min-height:32px;
+  padding:2px;
+  border-right:1px solid #e9decf;
+  border-bottom:1px solid #e9decf;
+}
+.time-head,.room-head{
+  position:sticky;
+  top:0;
+  z-index:50;
+  background:#4b4035;
+  color:#fff;
+  min-height:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  font-size:11px;
+}
+.time-head{
+  left:0;
+  z-index:80;
+}
+.time-label{
+  position:sticky;
+  left:0;
+  z-index:30;
+  background:#fbf7ef;
+  color:#6a5a4a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:bold;
+  font-size:11px;
+}
+.slot.empty:hover{
+  background:#fff6e8;
+  cursor:pointer;
+}
+.empty-plus{
+  opacity:0;
+  font-size:9px;
+  color:#c2ad94;
+  text-align:center;
+}
+.slot.empty:hover .empty-plus{opacity:1}
+.booked,.cleaning-slot{
+  cursor:pointer;
+  border-left:4px solid transparent;
+}
+.booked.sauna{
+  background:#fff0df;
+  border-left-color:#d7782f;
+}
+.booked.combo{
+  background:#edf8ed;
+  border-left-color:#4b9b55;
+}
+.booked.meeting{
+  background:#f0edff;
+  border-left-color:#6f63b6;
+}
+.booked.cancel{
+  background:#f2f2f2;
+  color:#888;
+  border-left-color:#999;
+}
+.booked.gender-female{
+  background:#ffe8f1!important;
+  border-left-color:#e45f97!important;
+}
+.booked.gender-mixed{
+  background:#f0eaff!important;
+  border-left-color:#8b6bd6!important;
+}
+.cleaning-slot{
+  background:repeating-linear-gradient(-45deg,#f1e7da,#f1e7da 8px,#e5d6c3 8px,#e5d6c3 16px);
+  border-left-color:#b7a28a;
+}
+.booking-main{
+  font-size:9.5px;
+  line-height:1.2;
+  overflow:hidden;
+}
+.booking-main strong{
+  display:block;
+  font-size:10px;
+  white-space:nowrap;
+}
+.booking-continuing,.cleaning-main{
+  height:100%;
+  display:flex;
+  align-items:center;
+  font-size:9px;
+  color:rgba(47,42,36,.72);
+}
+.route-badge,.status,.gender-badge{
+  display:inline-block;
+  margin-top:1px;
+  padding:1px 4px;
+  border-radius:999px;
+  font-size:8px;
+  background:rgba(255,255,255,.75);
+  font-weight:bold;
+}
+.route-badge{
+  background:rgba(47,42,36,.12);
+}
+
+.modal-bg{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  z-index:100;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+.modal{
+  width:min(600px,94vw);
+  max-height:90vh;
+  overflow:auto;
+  background:#fff;
+  border-radius:16px;
+  padding:16px;
+  box-shadow:0 12px 30px rgba(0,0,0,.25);
+}
+.modal h2{
+  margin:0 0 12px;
+  font-size:17px;
+}
+.form-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
+}
+.form-field{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+.form-field.full,.option-box{
+  grid-column:1/-1;
+}
+.form-field label{
+  font-size:12px;
+  font-weight:bold;
+  color:#6a5a4a;
+}
+.form-field input,
+.form-field select,
+.form-field textarea{
+  width:100%;
+  border:1px solid #d8c9b6;
+  border-radius:8px;
+  padding:8px 9px;
+  font-size:12px;
+  font-family:inherit;
+}
+.form-field textarea{
+  min-height:60px;
+}
+.price-note{
+  font-size:10px;
+  color:#7b6d5f;
+  line-height:1.4;
+}
+.option-box{
+  background:#fffaf2;
+  border:1px solid #eadfce;
+  border-radius:10px;
+  padding:9px 10px;
+}
+.option-title{
+  font-size:11px;
+  font-weight:bold;
+  color:#6a5a4a;
+  margin-bottom:6px;
+}
+.option-top-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.option-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+  background:#fff;
+  border:1px solid #e2d5c3;
+  border-radius:999px;
+  padding:5px 8px;
+}
+.option-left{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  font-size:11px;
+  font-weight:bold;
+  white-space:nowrap;
+}
+.option-left input{
+  width:auto;
+}
+.qty-wrap{
+  display:flex;
+  align-items:center;
+  gap:3px;
+  font-size:10px;
+}
+.qty-wrap input{
+  width:42px;
+  padding:3px 5px;
+  font-size:11px;
+}
+.option-price{
+  color:#7b6d5f;
+  font-size:10px;
+}
+.bath-option-row{
+  margin-top:7px;
+  padding-top:7px;
+  border-top:1px solid #eadfce;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+.bath-option-title{
+  font-size:11px;
+  font-weight:bold;
+  color:#6a5a4a;
+}
+.bath-radio{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  background:#fff;
+  border:1px solid #e2d5c3;
+  border-radius:999px;
+  padding:5px 8px;
+  font-size:11px;
+  font-weight:bold;
+}
+.option-small-note{
+  margin-top:5px;
+  font-size:10px;
+  color:#7b6d5f;
+}
+.alert{
+  display:none;
+  margin-bottom:12px;
+  background:#fff0f0;
+  border:1px solid #e6b6b6;
+  color:#8b2f2f;
+  border-radius:10px;
+  padding:9px;
+  font-size:12px;
+}
+.modal-row{
+  padding:7px 0;
+  border-bottom:1px solid #eee3d5;
+  font-size:12px;
+}
+.modal-row b{
+  display:inline-block;
+  width:100px;
+  color:#6a5a4a;
+}
+.modal-actions{
+  display:flex;
+  gap:8px;
+  margin-top:14px;
+  flex-wrap:wrap;
+}
+.modal-actions button{
+  flex:1;
+  border:none;
+  border-radius:10px;
+  padding:10px;
+  font-weight:bold;
+  cursor:pointer;
+  font-size:12px;
+}
+.save-btn,.close-btn{
+  background:#2f2a24;
+  color:#fff;
+}
+.danger-btn{
+  background:#eee;
+  color:#555;
+}
+.delete-btn{
+  background:#8b2f2f;
+  color:#fff;
+}
+@media(max-width:760px){
+  .form-grid{grid-template-columns:1fr}
+  .summary{grid-template-columns:repeat(4,120px);overflow:auto}
+}
+
+/* ===== 表を画面幅いっぱいに整える ===== */
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden !important;
+}
+
+body {
+  background: #f5f2ec;
+}
+
+header,
+.toolbar,
+.summary,
+.note-box,
+.legend,
+.memo {
+  width: 100%;
+}
+
+.board-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: calc(100vh - 195px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: 0 10px 18px !important;
+}
+
+.board {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  display: grid !important;
+  grid-template-columns: 72px repeat(6, minmax(0, 1fr)) !important;
+  border-radius: 10px !important;
+}
+
+.time-head,
+.time-label {
+  min-width: 72px !important;
+  width: 72px !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+
+.room-head {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+.room-title {
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+
+.cell {
+  min-width: 0 !important;
+}
+
+.booking-main {
+  width: 100%;
+  overflow: hidden;
+}
+
+.booking-main strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.booking-main br {
+  line-height: 1.1;
+}
+
+.booking-continuing,
+.cleaning-main {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 大きい画面ではさらに見やすく */
+@media (min-width: 1300px) {
+  .board {
+    grid-template-columns: 78px repeat(6, minmax(0, 1fr)) !important;
+  }
+
+  .time-head,
+  .time-label {
+    min-width: 78px !important;
+    width: 78px !important;
+  }
+
+  .room-head {
+    font-size: 12px !important;
+  }
+
+  .booking-main {
+    font-size: 10.5px !important;
+  }
+
+  .booking-main strong {
+    font-size: 11px !important;
+  }
+}
+
+/* 小さい画面だけ横スクロール */
+@media (max-width: 900px) {
+  .board-wrap {
+    overflow-x: auto !important;
+  }
+
+  .board {
+    width: max-content !important;
+    min-width: 980px !important;
+    grid-template-columns: 72px repeat(6, 150px) !important;
+  }
+}
+
+</style>
+</head>
+
+<body>
+<header>
+  <h1>店舗側予約管理画面</h1>
+  <p>2Fサウナ個室・会議室の予約状況を管理できます</p>
+</header>
+
+<section class="toolbar">
+  <label>表示日：<input type="date" id="dateInput"></label>
+  <label>
+    表示：
+    <select id="filterSelect" onchange="renderBoard()">
+      <option value="all">すべて</option>
+      <option value="sauna">サウナ</option>
+      <option value="combo">サウナ＋コワーキング</option>
+      <option value="meeting">会議室</option>
+      <option value="cancel">キャンセル</option>
+    </select>
+  </label>
+  <button onclick="renderBoard()">更新</button>
+  <button class="secondary" onclick="openAddModal()">予約を追加</button>
+  <button onclick="window.print()">印刷</button>
+</section>
+
+<section class="summary">
+      <div class="daily-summary-item">利用人数 <span>${peopleTotal}</span>名</div>
+      <div class="daily-summary-item">利用部屋 <span>${rooms.size}</span>室</div>
+    `;
+
+    const displayDateArea = findDisplayDateArea();
+
+    if (displayDateArea) {
+      displayDateArea.insertAdjacentElement('afterend', summary);
+    } else {
+      const main = document.querySelector('main') || document.body;
+      main.insertAdjacentElement('afterbegin', summary);
+    }
+  }
+
+  renderDailySummary();
+
+  // 予約表示が後から更新される場合にも再集計
+  setTimeout(renderDailySummary, 500);
+  setTimeout(renderDailySummary, 1500);
+
+  // 日付変更ボタンなどを押した時にも再集計
+  document.addEventListener('click', function () {
+    setTimeout(renderDailySummary, 300);
+  });
+
+  document.addEventListener('change', function () {
+    setTimeout(renderDailySummary, 300);
+  });
+});
+</script>
+
+
+<!-- 表示日まわり：今日の予約数・利用人数・利用部屋数を追加 -->
+<style>
+/* =========================
+   表示日横の集計サマリー
+========================= */
+.daily-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+
+.daily-summary-item {
+  background: #f5f5f5;
+  border: 1px solid #e5e5e5;
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.daily-summary-item span {
+  font-size: 16px;
+  margin-left: 3px;
+}
+
+/* スマホでは表示日下にコンパクト表示 */
+@media (max-width: 768px) {
+  .daily-summary-bar {
+    gap: 6px;
+    margin: 6px 0 10px;
+  }
+
+  .daily-summary-item {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+
+  .daily-summary-item span {
+    font-size: 15px;
+  }
+}
+</style>
+
+<script>
+/* =========================
+   表示日の近くに予約サマリーを表示
+   予約数・利用人数・利用部屋数を自動集計
+========================= */
+document.addEventListener('DOMContentLoaded', function () {
+  function textOf(el) {
+    return el ? (el.innerText || el.textContent || '') : '';
+  }
+
+  function findDisplayDateArea() {
+    const candidates = Array.from(document.querySelectorAll('div, section, header, main, label, p, h1, h2, h3'));
+
+    return candidates.find(function (el) {
+      const text = textOf(el);
+      return text.includes('表示日');
+    });
+  }
+
+  function getReservationElements() {
+    const selectors = [
+      '.reservation-card',
+      '.booking-card',
+      '.booking-item',
+      '.reservation-block',
+      '.booking-block',
+      '.event-block',
+      '[data-reservation]',
+      '[data-booking]'
+    ];
+
+    let items = [];
+
+    selectors.forEach(function (selector) {
+      items = items.concat(Array.from(document.querySelectorAll(selector)));
+    });
+
+    // 重複削除
+    items = Array.from(new Set(items));
+
+    // 見つからない場合の保険：ROOMを含むカードっぽい要素を拾う
+    if (items.length === 0) {
+      items = Array.from(document.querySelectorAll('div, article, li')).filter(function (el) {
+        const text = textOf(el);
+        return /ROOM\s*\d|Room\s*\d|ルーム\s*\d/.test(text) &&
+               /\d{1,2}:\d{2}/.test(text);
+      });
+    }
+
+    return items;
+  }
+
+  function extractPeopleCount(text) {
+    // 例：2名、利用人数：3名、人数 4名
+    const matches = text.match(/(\d+)\s*名/g);
+    if (!matches) return 0;
+
+    let max = 0;
+    matches.forEach(function (m) {
+      const n = parseInt(m.replace(/[^\d]/g, ''), 10);
+      if (!isNaN(n)) max = Math.max(max, n);
+    });
+
+    return max;
+  }
+
+  function extractRoom(text) {
+    const match = text.match(/ROOM\s*\d|Room\s*\d|ルーム\s*\d/i);
+    return match ? match[0].toUpperCase().replace(/\s+/g, '') : null;
+  }
+
+  function renderDailySummary() {
+    const old = document.querySelector('.daily-summary-bar');
+    if (old) old.remove();
+
+    const reservations = getReservationElements();
+
+    const reservationCount = reservations.length;
+
+    let peopleTotal = 0;
+    const rooms = new Set();
+
+    reservations.forEach(function (el) {
+      const text = textOf(el);
+      peopleTotal += extractPeopleCount(text);
+
+      const room = extractRoom(text);
+      if (room) rooms.add(room);
+    });
+
+    const summary = document.createElement('div');
+    summary.className = 'daily-summary-bar';
+    summary.innerHTML = `
+      <div class="daily-summary-item">予約数 <span>${reservationCount}</span>件</div>
+      <div class="daily-summary-item">利用人数 <span>${peopleTotal}</span>名</div>
+      <div class="daily-summary-item">利用部屋 <span>${rooms.size}</span>室</div>
+    `;
+
+    const displayDateArea = findDisplayDateArea();
+
+    if (displayDateArea) {
+      displayDateArea.insertAdjacentElement('afterend', summary);
+    } else {
+      const main = document.querySelector('main') || document.body;
+      main.insertAdjacentElement('afterbegin', summary);
+    }
+  }
+
+  renderDailySummary();
+
+  // 予約表示が後から更新される場合にも再集計
+  setTimeout(renderDailySummary, 500);
+  setTimeout(renderDailySummary, 1500);
+
+  // 日付変更ボタンなどを押した時にも再集計
+  document.addEventListener('click', function () {
+    setTimeout(renderDailySummary, 300);
+  });
+
+  document.addEventListener('change', function () {
+    setTimeout(renderDailySummary, 300);
+  });
+});
+</script>
+
+
+<!-- 重複している集計カード・売上予定の帯を非表示 -->
+<style>
+/* =========================
+   下の白い集計カード帯を消す
+   上の丸いサマリーだけ残す
+========================= */
+.stats-grid,
+.summary-grid,
+.dashboard-cards,
+.dashboard-summary,
+.sales-summary,
+.kpi-grid,
+.kpi-cards,
+.metric-grid,
+.metric-cards {
+  display: none !important;
+}
+
+/* 文言で作られている場合の保険 */
+.hide-extra-summary {
+  display: none !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const keywords = [
+    '本日の予約数',
+    '売上予定',
+    'キャンセル'
+  ];
+
+  const candidates = Array.from(document.querySelectorAll('section, div, article'));
+
+  candidates.forEach(function (el) {
+    const text = (el.innerText || '').trim();
+
+    if (
+      keywords.some(function (word) { return text.includes(word); }) &&
+      text.includes('利用人数')
+    ) {
+      el.classList.add('hide-extra-summary');
+    }
+  });
+});
+</script>
+
+
+<!-- 予約数・利用人数・利用部屋の丸いサマリーを非表示 -->
+<style>
+.daily-summary-bar,
+.daily-summary-item {
+  display: none !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // 以前追加した丸いサマリーを削除
+  document.querySelectorAll('.daily-summary-bar, .daily-summary-item').forEach(function (el) {
+    el.remove();
+  });
+
+  // 文言で残っている場合の保険
+  Array.from(document.querySelectorAll('div, section, article')).forEach(function (el) {
+    const text = (el.innerText || '').trim();
+
+    if (
+      text.includes('予約数') &&
+      text.includes('利用人数') &&
+      text.includes('利用部屋')
+    ) {
+      el.remove();
+    }
+  });
+});
+</script>
+
